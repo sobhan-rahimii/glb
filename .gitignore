@@ -1,0 +1,9 @@
+/research/
+/reference.html
+/*.zip
+**/node_modules/
+**/dist/
+**/qa/
+**/.vercel/
+**/test-results/
+**/playwright-report/

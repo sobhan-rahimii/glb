@@ -1,0 +1,60 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@font-face {
+  font-family: Architekt;
+  src: url('/fonts/mono.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root { color-scheme: dark; }
+html, body { width: 100%; height: 100%; overscroll-behavior: none; }
+body { background: #0b1114; }
+button, a { -webkit-tap-highlight-color: transparent; }
+button { cursor: pointer; }
+button:focus-visible, a:focus-visible { outline: 1px solid #b2e0e0; outline-offset: 6px; }
+#scene canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; }
+.atmosphere {
+  background: radial-gradient(ellipse at 2% -10%, #51918c26 0, #203b3810 22%, transparent 50%), radial-gradient(ellipse at 92% -10%, #71909c0c, transparent 32%);
+}
+.grain { opacity: .045; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.94' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23n)' opacity='.65' d='M0 0h180v180H0z'/%3E%3C/svg%3E"); }
+.navigation {
+  background: #090e12e0;
+  border: 1px solid #72878270;
+  box-shadow: 0 0 2px #bddbd367, -8px 8px 40px #6a9c8b10, 4px 11px 40px #9fb8d519;
+  backdrop-filter: blur(18px);
+}
+.grain { opacity: .018; }
+.navigation::after { content: ''; position: absolute; z-index: -1; pointer-events: none; width: 75%; height: 60px; top: 16px; left: 12%; background: radial-gradient(ellipse, #9fc2c025, transparent 65%); filter: blur(10px); }
+.nav-link { font-size: 13px; font-weight: 400; line-height: 1; letter-spacing: -.5px; }
+.nav-link[aria-expanded='true'] { color: #fff; }
+.nav-line { background: #9aa8a6; opacity: .7; }
+.scroll-cue { top: calc(50% - 190px); color: #627c87; font-size: 14px; letter-spacing: -.5px; opacity: .9; }
+.loading-mark { font-size: 42px; opacity: .6; animation: breathe 1.2s ease-in-out infinite alternate; }
+@keyframes breathe { to { opacity: .15; } }
+.panel { background: #090f13ed; opacity: 0; visibility: hidden; backdrop-filter: blur(30px); transition: opacity .65s, visibility .65s; }
+.panel.open { opacity: 1; visibility: visible; }
+.panel-content { transform: translateY(28px); transition: transform .8s cubic-bezier(.2,.8,.2,1); }
+.panel.open .panel-content { transform: translateY(0); }
+.close-panel { color: #7c9198; }
+.close-panel span { font-size: 20px; margin-left: 12px; }
+.project-visual { position: relative; display: grid; place-items: center; aspect-ratio: 1.6; overflow: hidden; border: 1px solid #d5efef12; }
+.project-one { background: radial-gradient(ellipse at 50% 90%, #143a44, #070c13 70%); }
+.orb { width: 38%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 30% 25%, #abc3d4 0%, #608d9b 4%, #123a48 20%, #071319 48%, #b2c5bd 54%, #203138 59%, #03090f 75%); box-shadow: 20px 10px 70px #49b3d329, -10px -10px 40px #ab93cb22, inset -5px -5px 12px #9bd5de33; transition: transform 1s; }
+.project:hover .orb { transform: rotate(20deg) scale(1.06); }
+.project-two { background: radial-gradient(ellipse at 50% 80%, #23332d, #070c13 70%); }
+.lab-ring { position: absolute; width: 48%; aspect-ratio: 1; border: 1px solid #76b8b2; border-radius: 50%; transform: rotateX(60deg) rotateY(-30deg); box-shadow: 0 0 20px #53a99a44, inset 0 0 30px #43a99a33; transition: transform 1s; }
+.ring-two { transform: rotateX(60deg) rotateY(45deg); }
+.project:hover .lab-ring { transform: rotateX(30deg) rotateY(-40deg); }
+.project:hover .ring-two { transform: rotateX(30deg) rotateY(60deg); }
+.contact-email { overflow-wrap: anywhere; }
+@media (max-width: 767px) {
+  .scroll-cue { display: none; }
+  .nav-line { opacity: 0; }
+  .atmosphere { background: radial-gradient(ellipse at 103% 0%, #7daccd44, transparent 27%), radial-gradient(ellipse at 6% 106%, #6699a44a, transparent 25%); }
+  .navigation { box-shadow: 0 1px 2px #e1ece345, 3px 15px 32px #9ec3c62a; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; scroll-behavior: auto !important; transition-duration: .01ms !important; } }

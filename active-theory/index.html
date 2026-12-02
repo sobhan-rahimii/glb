@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b1114" />
+    <meta name="description" content="A study of Active Theory's immersive homepage, recreated with HTML, Tailwind CSS and a real-time 3D scene." />
+    <title>Active Theory · Creative Digital Experiences</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  </head>
+  <body class="m-0 overflow-hidden bg-void font-mono text-ink antialiased">
+    <main id="experience" class="fixed inset-0 isolate overflow-hidden" aria-label="Active Theory interactive experience">
+      <div id="scene" class="absolute inset-0" aria-hidden="true"></div>
+      <div class="atmosphere pointer-events-none absolute inset-0" aria-hidden="true"></div>
+      <div class="grain pointer-events-none absolute inset-0" aria-hidden="true"></div>
+
+      <nav class="navigation fixed right-6 top-[30px] z-30 flex h-12 w-[212px] items-center justify-between rounded-full px-[27px] md:right-10 md:top-10 md:w-[242px] md:px-[29px]" aria-label="Main navigation">
+        <button id="work-button" class="nav-link py-3 uppercase transition-colors hover:text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4" aria-controls="work-panel" aria-expanded="false">Work</button>
+        <span class="nav-line mx-4 h-px flex-1" aria-hidden="true"></span>
+        <button id="contact-button" class="nav-link py-3 uppercase transition-colors hover:text-white focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4" aria-controls="contact-panel" aria-expanded="false">Contact</button>
+      </nav>
+
+      <button id="scroll-cue" class="scroll-cue absolute left-1/2 z-10 -translate-x-1/2 whitespace-nowrap uppercase transition-colors hover:text-white focus-visible:outline focus-visible:outline-offset-8" aria-label="Scroll down to explore work">Scroll down</button>
+
+      <div id="loader" class="pointer-events-none absolute inset-0 z-40 flex items-center justify-center bg-void transition-opacity duration-1000" aria-hidden="true"><span class="loading-mark">a</span></div>
+
+      <section id="work-panel" class="panel fixed inset-0 z-20 overflow-y-auto" aria-label="Selected work" inert>
+        <div class="panel-content mx-auto max-w-[1440px] px-6 pb-16 pt-36 md:px-20 md:pt-40">
+          <div class="mb-12 flex items-end justify-between border-b border-white/15 pb-6"><h1 class="text-xl font-normal uppercase tracking-wide md:text-3xl">Selected work</h1><button class="close-panel text-xs uppercase hover:text-white" aria-label="Back to home">Close <span aria-hidden="true">×</span></button></div>
+          <div class="grid gap-8 md:grid-cols-2">
+            <a class="project group" href="https://activetheory.net/work" target="_blank" rel="noopener noreferrer"><div class="project-visual project-one"><div class="orb"></div></div><div class="mt-4 flex justify-between text-sm uppercase"><span>Creative digital experiences</span><span class="text-white/40">Explore</span></div></a>
+            <a class="project group" href="https://activetheory.net/lab" target="_blank" rel="noopener noreferrer"><div class="project-visual project-two"><div class="lab-ring"></div><div class="lab-ring ring-two"></div></div><div class="mt-4 flex justify-between text-sm uppercase"><span>Experiments & explorations</span><span class="text-white/40">Lab</span></div></a>
+          </div>
+          <p class="mt-12 max-w-lg text-sm leading-7 text-white/50">Founded in 2012. We blend story, art & technology as an in-house team of passionate makers.</p>
+        </div>
+      </section>
+
+      <section id="contact-panel" class="panel fixed inset-0 z-20 overflow-y-auto" aria-label="Contact Active Theory" inert>
+        <div class="panel-content mx-auto flex min-h-full max-w-[1440px] flex-col justify-center px-6 pb-20 pt-36 md:px-20">
+          <div class="mb-14 flex items-center justify-between border-b border-white/15 pb-6"><h1 class="text-sm font-normal uppercase tracking-widest">Get in touch</h1><button class="close-panel text-xs uppercase hover:text-white" aria-label="Back to home">Close <span aria-hidden="true">×</span></button></div>
+          <a class="contact-email w-fit text-[clamp(22px,6vw,88px)] leading-tight tracking-tighter transition-colors hover:text-white" href="mailto:hello@activetheory.net">hello@activetheory.net</a>
+          <p class="mt-10 max-w-md text-sm leading-7 text-white/50">Creative digital experiences.<br />Los Angeles · Amsterdam · Worldwide</p>
+          <div class="mt-16 flex gap-8 text-xs uppercase tracking-wide"><a href="https://www.instagram.com/activetheory/" target="_blank" rel="noopener noreferrer" class="hover:text-white">Instagram</a><a href="https://www.linkedin.com/company/active-theory/" target="_blank" rel="noopener noreferrer" class="hover:text-white">LinkedIn</a></div>
+        </div>
+      </section>
+      <div id="fallback" class="pointer-events-none absolute inset-0 hidden items-center justify-center" aria-hidden="true"><img src="/fallback.webp" class="h-full w-full object-cover" alt="" /></div>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
