@@ -4,12 +4,21 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0b1114" />
-    <meta name="description" content="A study of Active Theory's immersive homepage, recreated with HTML, Tailwind CSS and a real-time 3D scene." />
-    <title>Active Theory · Creative Digital Experiences</title>
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="description" content="Building Construction — an immersive, interactive identity in chrome and light." />
+    <title>Building Construction · Interactive Experience</title>
+    <link rel="icon" type="image/svg+xml" href="/brand/logo.svg" />
+    <link rel="preload" href="/fonts/reference-ui.woff2" as="font" type="font/woff2" crossorigin />
+    <style>
+      html,body{margin:0;background:#000}.experience-loader{position:fixed;inset:0;z-index:10000;background:#000;color:#86cfd1;display:grid;place-items:center}.loader-field{position:absolute;width:220px;height:220px;left:50%;top:50%;margin:-110px 0 0 -110px;overflow:hidden;font:13px/1 Architekt,monospace;letter-spacing:.1em;white-space:pre-wrap;word-break:break-all;color:#81ecfe;opacity:.4;mask-image:radial-gradient(black 49%,transparent 50%);-webkit-mask-image:radial-gradient(black 49%,transparent 50%)}.loader-count{position:absolute;width:220px;height:14px;left:50%;top:50%;margin:-7px 0 0 -110px;text-align:center;font:16px/1 Architekt,monospace;letter-spacing:.1em}.is-loading .navigation,.is-loading #scroll-cue,.is-loading #scene{opacity:0;pointer-events:none}
+    </style>
   </head>
-  <body class="m-0 overflow-hidden bg-void font-mono text-ink antialiased">
-    <main id="experience" class="fixed inset-0 isolate overflow-hidden" aria-label="Active Theory interactive experience">
+  <body class="is-loading m-0 overflow-hidden bg-void font-mono text-ink antialiased">
+    <div id="loader" class="experience-loader" role="progressbar" aria-label="Loading experience" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div id="loader-field" class="loader-field" aria-hidden="true"></div>
+      <div id="loader-count" class="loader-count" aria-hidden="true">//0</div>
+      <div id="loader-error" class="loader-error" hidden><p>Unable to load the experience.</p><button type="button" onclick="location.reload()">Retry</button></div>
+    </div>
+    <main id="experience" class="fixed inset-0 isolate overflow-hidden" aria-label="Building Construction interactive experience" inert>
       <div id="scene" class="absolute inset-0" aria-hidden="true"></div>
       <div class="atmosphere pointer-events-none absolute inset-0" aria-hidden="true"></div>
       <div class="grain pointer-events-none absolute inset-0" aria-hidden="true"></div>
@@ -22,7 +31,6 @@
 
       <button id="scroll-cue" class="scroll-cue absolute left-1/2 z-10 -translate-x-1/2 whitespace-nowrap uppercase transition-colors hover:text-white focus-visible:outline focus-visible:outline-offset-8" aria-label="Scroll down to explore work">Scroll down</button>
 
-      <div id="loader" class="pointer-events-none absolute inset-0 z-40 flex items-center justify-center bg-void transition-opacity duration-1000" aria-hidden="true"><span class="loading-mark">a</span></div>
 
       <section id="work-panel" class="panel fixed inset-0 z-20 overflow-y-auto" aria-label="Selected work" inert>
         <div class="panel-content mx-auto max-w-[1440px] px-6 pb-16 pt-36 md:px-20 md:pt-40">
@@ -43,8 +51,8 @@
           <div class="mt-16 flex gap-8 text-xs uppercase tracking-wide"><a href="https://www.instagram.com/activetheory/" target="_blank" rel="noopener noreferrer" class="hover:text-white">Instagram</a><a href="https://www.linkedin.com/company/active-theory/" target="_blank" rel="noopener noreferrer" class="hover:text-white">LinkedIn</a></div>
         </div>
       </section>
-      <div id="fallback" class="pointer-events-none absolute inset-0 hidden items-center justify-center" aria-hidden="true"><img src="/fallback.webp" class="h-full w-full object-cover" alt="" /></div>
+      <div id="fallback" class="pointer-events-none absolute inset-0 hidden items-center justify-center" aria-hidden="true"><img src="/brand/logo.svg" class="fallback-logo" alt="" /></div>
     </main>
-    <script type="module" src="/src/main.js"></script>
+    <script type="module" src="/src/boot.js"></script>
   </body>
 </html>

@@ -1,10 +1,10 @@
-import './style.css';
 import * as THREE from 'three';
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const mount = document.querySelector('#scene');
-const loader = document.querySelector('#loader');
 let renderer, scene, camera, sculpture, particles, dust, ringMaterial;
+const chromeUniforms = { uChromeTime: {value: 0}, uChromePointer: {value: new THREE.Vector2()} };
+let experienceReady = false, revealAt = 0;
 let width = innerWidth, height = innerHeight;
 let pointer = new THREE.Vector2(), smoothPointer = new THREE.Vector2();
 let scrollTarget = 0, scrollValue = 0;
@@ -39,8 +39,9 @@ function makeEnvironment() {
   cleanups.push(() => target.dispose());
 }
 
-function createSculpture() {
+function createSculpture(brand) {
   sculpture = new THREE.Group();
+  sculpture.name = 'Building Construction';
   ringMaterial = new THREE.MeshPhysicalMaterial({
     color: '#b2bdc7', metalness: 1, roughness: .2,
     envMapIntensity: 2.5, clearcoat: 1, clearcoatRoughness: .12,
@@ -48,27 +49,48 @@ function createSculpture() {
   });
   // Keep the chrome's studio reflections legible on low-power WebGL devices.
   ringMaterial.onBeforeCompile = shader => {
-    shader.vertexShader = 'varying vec3 vLocalPosition;\n' + shader.vertexShader;
-    shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLocalPosition = position;');
-    shader.fragmentShader = 'varying vec3 vLocalPosition;\n' + shader.fragmentShader;
+    Object.assign(shader.uniforms, chromeUniforms);
+    shader.vertexShader = 'varying vec3 vLocalPosition; uniform float uChromeTime;\n' + shader.vertexShader;
+    shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLocalPosition = position;\ntransformed.z += sin(position.y * 3. + uChromeTime * .45) * .012;');
+    shader.fragmentShader = 'varying vec3 vLocalPosition; uniform float uChromeTime; uniform vec2 uChromePointer;\n' + shader.fragmentShader;
     shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `#include <opaque_fragment>
-      float angle = atan(vLocalPosition.y, vLocalPosition.x);
+      float angle = atan(vLocalPosition.y, vLocalPosition.x) + sin(uChromeTime*.18)*.18 + uChromePointer.x*.35;
       float cyanBand = exp(-pow((angle + 2.25) / .48, 2.));
       float blueBand = exp(-pow((angle - 2.03) / .42, 2.));
       float silverBand = exp(-pow((angle - .8) / .7, 2.));
       float facing = abs(dot(normalize(vViewPosition), normal));
       float edge = pow(1. - facing, 3.);
       float reflection = pow(.5 + .5 * sin(facing * 17. + angle * 2.5), 14.);
-      vec3 chrome = vec3(.022, .027, .031) + vec3(.08, .11, .13) * edge;
+      vec3 chrome = vec3(.06, .074, .083) + vec3(.20, .24, .26) * edge;
       chrome += vec3(.01, .75, .85) * cyanBand * (.16 + .9 * reflection + edge * .3);
       chrome += vec3(.035, .10, 1.2) * blueBand * (.12 + .8 * reflection + edge * .6);
       chrome += vec3(.25, .26, .27) * silverBand * (.08 + reflection * .6 + edge * .3);
       gl_FragColor.rgb += chrome;
     `);
   };
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.025, .049, 18, 180), ringMaterial);
-  ring.scale.x = .94;
-  sculpture.add(ring);
+  // Trace-derived shapes preserve the exact building and lettering in the supplied logo.
+  const scale = 2.45 / (brand.bounds[2] - brand.bounds[0]);
+  const centerX = (brand.bounds[0] + brand.bounds[2]) / 2;
+  const centerY = (brand.bounds[1] + brand.bounds[3]) / 2;
+  const toPoints = contour => contour.map(([x,y])=>new THREE.Vector2((x-centerX)*scale,(centerY-y)*scale));
+  const identity = new THREE.Group();identity.name='brand-logo';
+  for(const [index, contour] of brand.shapes.entries()) {
+    if(contour.outline.length<3)throw new Error('Invalid brand contour');
+    const shape = new THREE.Shape(toPoints(contour.outline));
+    shape.holes = contour.holes.map(hole=>new THREE.Path(toPoints(hole)));
+    const isSymbol = contour.outline.every(point=>point[1]<110);
+    const depth = isSymbol ? .14 : .065;
+    const geometry = new THREE.ExtrudeGeometry(shape, {
+      depth, bevelEnabled:true, bevelThickness:isSymbol ? .014 : .006,
+      bevelSize:isSymbol ? .012 : .004, bevelSegments:3, curveSegments:12, steps:1,
+    });
+    geometry.translate(0,0,-depth/2);
+    const mesh = new THREE.Mesh(geometry,ringMaterial);
+    mesh.name = isSymbol?'building-frame':`wordmark-${index}`;
+    identity.add(mesh);
+  }
+  sculpture.add(identity);
+  document.documentElement.dataset.brand = 'building-construction';
   const darkMaterial = ringMaterial.clone();darkMaterial.color.set('#40494e');darkMaterial.roughness = .29;
   const ribbonMaterial = darkMaterial.clone();
   ribbonMaterial.onBeforeCompile = shader => {
@@ -82,32 +104,14 @@ function createSculpture() {
       gl_FragColor.rgb += vec3(.005, .006, .007) + vec3(.045, .052, .052)*edge + vec3(.7, .74, .72)*highlight*reflection;
     `);
   };
-  const inset = new THREE.Mesh(new THREE.TorusGeometry(1.024, .012, 8, 160), darkMaterial);
-  inset.position.z = .051;inset.scale.x = .94;sculpture.add(inset);
-
-  // An extruded, hollow monogram rather than a flat image.
-  const a = new THREE.Shape();
-  a.moveTo(.39,-.47);a.lineTo(.39,.30);a.quadraticCurveTo(.39,.47,.23,.47);
-  a.lineTo(-.17,.47);a.lineTo(-.48,.13);a.quadraticCurveTo(-.69,-.10,-.44,-.34);
-  a.lineTo(-.24,-.51);a.quadraticCurveTo(-.03,-.66,.20,-.41);a.lineTo(.20,-.48);a.closePath();
-  const hole = new THREE.Path();
-  hole.moveTo(.20,.29);hole.lineTo(-.09,.29);hole.lineTo(-.34,.01);
-  hole.quadraticCurveTo(-.45,-.11,-.31,-.25);hole.lineTo(-.15,-.39);
-  hole.quadraticCurveTo(-.04,-.48,.08,-.32);hole.lineTo(.20,-.17);hole.closePath();
-  a.holes.push(hole);
-  const glyphGeometry = new THREE.ExtrudeGeometry(a, { depth: .075, bevelEnabled: true, bevelSegments: 3, steps: 1, bevelSize: .012, bevelThickness: .012, curveSegments: 24 });
-  glyphGeometry.center();
-  const glyph = new THREE.Mesh(glyphGeometry, ringMaterial);
-  glyph.position.set(.03,-.01,0);glyph.scale.setScalar(.91);sculpture.add(glyph);
-
-  // The paired continuous ribbons cross beneath the circular emblem.
+  // Continuous ribbons emerge from the bottom corners of the building frame.
   for (let strand = 0; strand < 2; strand++) {
     const points = [];
     for(let i = 0; i <= 160; i++) {
       const t = i / 160;
-      const x = Math.cos(t * Math.PI * 1.42) * .96 * (strand ? -1 : 1);
-      const y = -.12 - t * 9.2;
-      const z = Math.sin(t * Math.PI * 1.42) * .26 * (strand ? -1 : 1) - .08;
+      const x = Math.cos(t * Math.PI * 1.42) * (.64 + Math.sin(t*Math.PI)*.3) * (strand ? -1 : 1);
+      const y = -.28 - t * 9.2;
+      const z = Math.sin(t * Math.PI * 1.42) * .26 * (strand ? -1 : 1) - .20;
       points.push(new THREE.Vector3(x, y, z));
     }
     const curve = new THREE.CatmullRomCurve3(points);
@@ -172,7 +176,7 @@ function createParticles() {
 
 function resize() {
   width = innerWidth;height = innerHeight;
-  if(!renderer)return;
+  if(!renderer || !sculpture)return;
   const mobile = width < 768;
   const viewHeight = mobile ? 12.1 : 9.45;
   camera.aspect = width/height;
@@ -188,10 +192,15 @@ function animate() {
   const t = reducedMotion ? 0 : clock.getElapsedTime();
   smoothPointer.lerp(pointer, .025);
   scrollValue += (scrollTarget - scrollValue)*.035;
-  sculpture.rotation.y = -.17 + smoothPointer.x*.17 + Math.sin(t*.15)*.055;
+  const entrance = reducedMotion || !revealAt ? 1 : Math.min(1,(performance.now()-revealAt)/2000);
+  const enterEase = 1-Math.pow(1-entrance,3);
+  sculpture.rotation.y = -.12 + smoothPointer.x*.24 + Math.sin(t*.15)*.055 + (1-enterEase)*.4;
   sculpture.rotation.x = .03 + smoothPointer.y*.07;
   sculpture.rotation.z = -.045 + Math.sin(t*.1)*.025;
-  sculpture.position.y = scrollValue * .95 + Math.sin(t*.3)*.016;
+  sculpture.position.y = scrollValue * .95 + Math.sin(t*.3)*.026 - (1-enterEase)*.4;
+  sculpture.scale.setScalar(.94 + enterEase*.06);
+  chromeUniforms.uChromeTime.value=t;
+  chromeUniforms.uChromePointer.value.copy(smoothPointer);
   particles.material.uniforms.uTime.value = t;
   particles.position.y = scrollValue * .3;
   particles.rotation.y = Math.sin(t*.07)*.02;
@@ -202,7 +211,12 @@ function animate() {
   if(!reducedMotion) renderer.setAnimationLoop(animate);
 }
 
-try {
+const nextPaint = () => new Promise(resolve=>requestAnimationFrame(resolve));
+export async function initializeExperience(report) {
+ try {
+  const response = await fetch('/brand/logo.json');
+  if(!response.ok)throw new Error(`Brand geometry returned ${response.status}`);
+  const brand = await response.json();report(.38);await nextPaint();
   renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
   renderer.setClearColor('#0b1114');
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -210,14 +224,26 @@ try {
   mount.appendChild(renderer.domElement);
   scene = new THREE.Scene();
   camera = new THREE.PerspectiveCamera(40, width/height, .1, 60);
-  makeEnvironment();createSculpture();createParticles();resize();animate();
+  makeEnvironment();report(.52);await nextPaint();
+  createSculpture(brand);report(.67);await nextPaint();
+  createParticles();resize();report(.78);await nextPaint();
+  await renderer.compileAsync(scene,camera);report(.91);
+  animate();
   document.documentElement.dataset.scene = 'ready';
-} catch (error) {
+ } catch (error) {
   console.warn('3D is unavailable; displaying the still composition.', error);
   const fallback=document.querySelector('#fallback');fallback.classList.remove('hidden');fallback.classList.add('flex');
+  await document.querySelector('#fallback img').decode();
+  renderer?.setAnimationLoop(null);
+  mount.style.display='none';
   document.documentElement.dataset.scene='fallback';
+ }
 }
-requestAnimationFrame(() => { loader.style.opacity = '0'; setTimeout(() => loader.remove(), 1100); });
+addEventListener('experience:reveal',()=>{
+  experienceReady=true;revealAt=performance.now();
+  if(reducedMotion&&renderer&&sculpture)animate();
+  if(['#work','#contact'].includes(location.hash))openPanel(location.hash.slice(1));
+},{once:true});
 
 addEventListener('resize', resize, {passive:true});
 addEventListener('pointermove', e => {
@@ -226,12 +252,13 @@ addEventListener('pointermove', e => {
 }, {passive:true});
 document.addEventListener('visibilitychange', () => {
   isVisible = !document.hidden;
-  if(renderer)renderer.setAnimationLoop(isVisible && !reducedMotion ? animate : null);
+  if(renderer && sculpture)renderer.setAnimationLoop(isVisible && !reducedMotion ? animate : null);
 });
 
 let previousFocus = null;
 const buttons = {work:document.querySelector('#work-button'),contact:document.querySelector('#contact-button')};
 function openPanel(name) {
+  if(!experienceReady)return;
   if(currentPanel===name) { closePanel();return; }
   if(!currentPanel)previousFocus=document.activeElement;
   for(const key of Object.keys(buttons)) {
@@ -264,7 +291,7 @@ addEventListener('keydown',e=>{
 });
 let wheelAccum=0,wheelReset;
 addEventListener('wheel',e=>{
-  if(currentPanel)return;
+  if(currentPanel || !experienceReady)return;
   wheelAccum+=e.deltaY;scrollTarget=THREE.MathUtils.clamp(wheelAccum/700,0,1.5);
   clearTimeout(wheelReset);wheelReset=setTimeout(()=>{wheelAccum=0;scrollTarget=0;},1000);
   if(wheelAccum>200){wheelAccum=0;openPanel('work');}
@@ -272,7 +299,6 @@ addEventListener('wheel',e=>{
 let touchY=0;
 addEventListener('touchstart',e=>{touchY=e.touches[0].clientY;},{passive:true});
 addEventListener('touchend',e=>{if(!currentPanel && touchY-e.changedTouches[0].clientY>70)openPanel('work');},{passive:true});
-if(['#work','#contact'].includes(location.hash))openPanel(location.hash.slice(1));
 
 addEventListener('pagehide',()=>{
   renderer?.setAnimationLoop(null);
